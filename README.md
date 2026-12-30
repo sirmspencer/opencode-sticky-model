@@ -34,13 +34,13 @@ git clone https://github.com/sirmspencer/opencode-sticky-model.git ~/opencode-st
 
 The plugin is active on the home and session screens only.
 
+### Turning it on and off
+
+`/sticky`, or **Sticky model settings** in the command palette, turns the plugin on or off. The choice persists across restarts. While off, each agent restores its own model.
+
 ### Switching agents
 
-Press the key bound to OpenCode's `agent.cycle` command to switch to the next agent while keeping the current model and variant. The key bound to `agent.cycle.reverse` does the same for the previous agent. **Switch agent and keep model** in the command palette switches to the next agent.
-
-### Keys
-
-The plugin has no key settings of its own. It takes over whatever keys are bound to `agent.cycle` and `agent.cycle.reverse` in `cli.json`. By default `agent.cycle` is `shift+tab` and `agent.cycle.reverse` is unbound. To change the keys, rebind the OpenCode commands:
+The plugin takes over the keys bound to OpenCode's `agent.cycle` (next agent) and `agent.cycle.reverse` (previous agent) and keeps the current model and variant when either is pressed. It has no key settings of its own; rebind the OpenCode commands in `cli.json` to change the keys. By default `agent.cycle` is `shift+tab` and `agent.cycle.reverse` is unbound.
 
 ```json
 {
@@ -48,11 +48,7 @@ The plugin has no key settings of its own. It takes over whatever keys are bound
 }
 ```
 
-A command with no keys leaves the corresponding sticky command unbound.
-
-### Turning it on and off
-
-`/sticky`, or **Sticky model settings** in the command palette, opens a menu to turn the plugin on or off. The choice persists across restarts. While off, the agent keys run OpenCode's own commands and each agent restores its own model.
+**Switch agent and keep model** in the command palette switches to the next agent.
 
 ## How it works
 
