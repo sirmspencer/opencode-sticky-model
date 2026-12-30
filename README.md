@@ -4,8 +4,6 @@
 
 A TUI plugin for OpenCode that keeps the current model and reasoning variant when switching agents. Without it, each agent restores the model it last used, so switching from plan to build can silently change the model.
 
-This plugin is based on [Betman258/opencode-sticky-model](https://github.com/Betman258/opencode-sticky-model). It adds support for the user's configured agent keys, reverse cycling, and a menu to turn the behavior on and off. Related discussion: [anomalyco/opencode#54375](https://github.com/anomalyco/opencode/issues/54375).
-
 ## Installation
 
 ### From GitHub
@@ -34,7 +32,15 @@ git clone https://github.com/sirmspencer/opencode-sticky-model.git ~/opencode-st
 
 ## Usage
 
-The plugin takes over the keys bound to OpenCode's `agent.cycle` and `agent.cycle.reverse` commands. With the default configuration that is `shift+tab` for the next agent; the previous agent is unbound. To use other keys, rebind the OpenCode commands in `cli.json` and the plugin follows:
+The plugin is active on the home and session screens only.
+
+### Switching agents
+
+Press the key bound to OpenCode's `agent.cycle` command to switch to the next agent while keeping the current model and variant. The key bound to `agent.cycle.reverse` does the same for the previous agent. **Switch agent and keep model** in the command palette switches to the next agent.
+
+### Keys
+
+The plugin has no key settings of its own. It takes over whatever keys are bound to `agent.cycle` and `agent.cycle.reverse` in `cli.json`. By default `agent.cycle` is `shift+tab` and `agent.cycle.reverse` is unbound. To change the keys, rebind the OpenCode commands:
 
 ```json
 {
@@ -42,11 +48,11 @@ The plugin takes over the keys bound to OpenCode's `agent.cycle` and `agent.cycl
 }
 ```
 
-**Switch agent and keep model** is also available in the command palette.
+A command with no keys leaves the corresponding sticky command unbound.
 
-`/sticky`, or **Sticky model settings** in the command palette, opens a menu to turn the plugin on or off. The setting persists across restarts. While off, the agent keys run OpenCode's own commands.
+### Turning it on and off
 
-The plugin is active on the home and session screens only.
+`/sticky`, or **Sticky model settings** in the command palette, opens a menu to turn the plugin on or off. The choice persists across restarts. While off, the agent keys run OpenCode's own commands and each agent restores its own model.
 
 ## How it works
 
@@ -65,3 +71,7 @@ node --test
 ```
 
 The tests use Node's built-in test runner with simulated OpenCode commands and run offline. Node.js 22 or later is required.
+
+## References
+
+Inspired by [Betman258/opencode-sticky-model](https://github.com/Betman258/opencode-sticky-model). Related discussion: [anomalyco/opencode#54375](https://github.com/anomalyco/opencode/issues/54375).
