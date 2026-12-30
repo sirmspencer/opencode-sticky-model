@@ -48,8 +48,6 @@ The plugin takes over the keys bound to OpenCode's `agent.cycle` (next agent) an
 }
 ```
 
-**Switch agent and keep model** in the command palette switches to the next agent.
-
 ## How it works
 
 OpenCode's plugin API can read the selected model but cannot set it directly. The plugin records the model and variant, runs OpenCode's agent command, and, if the model changed, steps through the recent-models list until the original model is selected again. It then restores the variant.
