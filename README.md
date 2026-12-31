@@ -54,7 +54,7 @@ OpenCode's plugin API can read the selected model but cannot set it directly. Th
 
 ## Limitations
 
-- The original model must be in the recent-models list. The search stops after 16 steps or on the first repeated model, and an error toast reports the failure.
+- The original model must be in the recent-models list, which OpenCode fills only when a model is picked in the model picker. A model set only in config, such as a per-agent `model` that has never been picked, cannot be restored. A warning toast reports this, and the selected model is then whichever recent model the search ended on.
 - Restoring a different variant updates OpenCode's saved variant preference for that model.
 - The switch assumes OpenCode applies agent and model commands synchronously.
 
@@ -65,7 +65,3 @@ node --test
 ```
 
 The tests use Node's built-in test runner with simulated OpenCode commands and run offline. Node.js 22 or later is required.
-
-## References
-
-Inspired by [Betman258/opencode-sticky-model](https://github.com/Betman258/opencode-sticky-model). Related discussion: [anomalyco/opencode#54375](https://github.com/anomalyco/opencode/issues/54375).

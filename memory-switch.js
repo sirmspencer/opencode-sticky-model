@@ -1,36 +1,47 @@
-const MAX_CYCLES = 16;
+// Switches agents, then brings back the model and variant that were selected before the switch.
+//
+// The plugin API cannot select a model by name, so the model is restored by stepping through OpenCode's recent-models
+// list with `model.cycle_recent`. That list is finite and the command wraps around, so seeing a model twice means the
+// original is not in it.
 
-function sameModel(left, right) {
-  return left?.providerID === right.providerID && left.modelID === right.modelID;
-}
+const idOf = (model) => `${model.providerID}/${model.modelID}`;
+const isModel = (model) => Boolean(model?.providerID && model?.modelID);
 
-// Only synchronous, local command dispatch is supported.
-export function switchKeepingModel({ current, canDispatch, dispatch, setVariant, command = 'agent.cycle' }) {
+/**
+ * @param {string} command The OpenCode agent command to run, such as `agent.cycle` or `agent.cycle.reverse`.
+ * @param {{
+ *   current: () => { providerID: string, modelID: string, variant?: string } | undefined,
+ *   canDispatch: (id: string) => boolean,
+ *   dispatch: (id: string) => void,
+ *   setVariant: (variant: string | undefined) => boolean,
+ * }} ops OpenCode operations. Dispatch must apply synchronously.
+ */
+export function switchAgentKeepingModel(command, ops) {
   try {
-    const selectionBeforeSwitch = current();
-    if (!selectionBeforeSwitch?.providerID || !selectionBeforeSwitch.modelID) return { status: 'no-model' };
-    const { providerID, modelID, variant } = selectionBeforeSwitch;
-    const captured = { providerID, modelID };
-    if (!canDispatch(command)) return { status: 'agent-unavailable' };
-    dispatch(command);
+    const before = ops.current();
+    if (!isModel(before)) return { status: 'no-model' };
+    const target = { providerID: before.providerID, modelID: before.modelID };
+    if (!ops.canDispatch(command)) return { status: 'agent-unavailable' };
 
-    let selection = current();
-    const seen = new Set();
-    for (let count = 0; !sameModel(selection, captured); count += 1) {
-      if (!selection?.providerID || !selection.modelID || count === MAX_CYCLES) return { status: 'failed' };
-      const key = JSON.stringify([selection.providerID, selection.modelID]);
-      if (seen.has(key)) return { status: 'failed' };
-      seen.add(key);
-      dispatch('model.cycle_recent');
-      selection = current();
+    ops.dispatch(command);
+
+    const visited = new Set();
+    let selected = ops.current();
+    while (!isModel(selected) || idOf(selected) !== idOf(target)) {
+      if (!isModel(selected)) return { status: 'failed' };
+      if (visited.has(idOf(selected))) return { status: 'not-recent', model: target };
+      visited.add(idOf(selected));
+      ops.dispatch('model.cycle_recent');
+      selected = ops.current();
     }
 
-    if (selection.variant !== variant) {
-      if (setVariant(variant) !== true) return { status: 'failed' };
-      selection = current();
-      if (!sameModel(selection, captured) || selection.variant !== variant) return { status: 'failed' };
-    }
-    return { status: 'restored' };
+    if (selected.variant === before.variant) return { status: 'restored' };
+    if (ops.setVariant(before.variant) !== true) return { status: 'failed' };
+    // Confirm rather than trust the setter.
+    const after = ops.current();
+    return isModel(after) && idOf(after) === idOf(target) && after.variant === before.variant
+      ? { status: 'restored' }
+      : { status: 'failed' };
   } catch {
     return { status: 'failed' };
   }

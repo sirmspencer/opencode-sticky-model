@@ -1,6 +1,6 @@
 import { Plugin } from '@opencode/plugin/tui';
 import { toBinding } from './keys.js';
-import { switchKeepingModel } from './memory-switch.js';
+import { switchAgentKeepingModel } from './memory-switch.js';
 
 const TITLE = 'Switch agent and keep model';
 const MESSAGES = {
@@ -28,8 +28,7 @@ export default Plugin.define({
 
     const run = (command) => {
       if (!onScreen()) return false;
-      const result = switchKeepingModel({
-        command,
+      const result = switchAgentKeepingModel(command, {
         current: () => context.ui.model.current(),
         canDispatch: (id) => {
           const entry = context.keymap.commands().find((item) => item.id === id);
@@ -39,6 +38,14 @@ export default Plugin.define({
         dispatch: (id) => context.keymap.dispatch(id),
         setVariant: (value) => context.ui.model.variant.set(value),
       });
+      if (result.status === 'not-recent') {
+        const model = `${result.model.providerID}/${result.model.modelID}`;
+        context.ui.toast.show({
+          message: `Couldn't restore ${model}: it isn't in your recent models. Pick it once in the model picker to make it restorable.`,
+          variant: 'warning',
+        });
+        return;
+      }
       const message = MESSAGES[result.status];
       if (message) context.ui.toast.show({ message, variant: 'error' });
     };
