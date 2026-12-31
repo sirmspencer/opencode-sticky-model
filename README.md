@@ -50,11 +50,11 @@ The plugin takes over the keys bound to OpenCode's `agent.cycle` (next agent) an
 
 ## How it works
 
-OpenCode's plugin API can read the selected model but cannot set it directly. The plugin records the model and variant, runs OpenCode's agent command, and, if the model changed, steps through the recent-models list until the original model is selected again. It then restores the variant.
+The plugin records the model and variant, runs OpenCode's agent command, and, if the model changed, steps through the recent-models list until the original model is selected again. It then restores the variant.
 
 ## Limitations
 
-- The original model must be in the recent-models list, which OpenCode fills only when a model is picked in the model picker. A model set only in config, such as a per-agent `model` that has never been picked, cannot be restored. A warning toast reports this, and the selected model is then whichever recent model the search ended on.
+- The original model must be in the recent-models list, which OpenCode fills only when a model is picked in the model picker. This matters only when agents are configured with different models: if an agent's `model` is set in config and has never been picked, switching away from it to an agent with a different model cannot restore it. A warning toast reports this, and the selected model is then whichever recent model the search ended on. With a single default model, every agent starts on the same model and nothing needs restoring.
 - Restoring a different variant updates OpenCode's saved variant preference for that model.
 - The switch assumes OpenCode applies agent and model commands synchronously.
 
