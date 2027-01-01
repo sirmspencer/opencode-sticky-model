@@ -21,19 +21,14 @@ register(
 );
 const { default: plugin } = await import('./tui.js');
 
-function setup({ shortcuts = { 'agent.cycle': ['tab'] }, route = 'session', enabled = true } = {}) {
+function setup({ shortcuts = { 'agent.cycle': ['tab'] }, route = 'session', options = {} } = {}) {
   const layers = [];
   const events = [];
   const original = { providerID: 'provider', modelID: 'original', variant: 'high' };
-  const state = { selection: original, route, settings: { enabled }, choice: undefined };
+  const state = { selection: original, route };
 
-  plugin.setup({
-    storage: {
-      store: (_key, { initial }) => [
-        state.settings ?? initial,
-        async (mutate) => mutate(state.settings),
-      ],
-    },
+  const cleanup = plugin.setup({
+    options,
     keymap: {
       layer: (factory) => layers.push(factory()),
       shortcuts: (id) => shortcuts[id] ?? [],
@@ -57,13 +52,12 @@ function setup({ shortcuts = { 'agent.cycle': ['tab'] }, route = 'session', enab
         },
       },
       toast: { show: (toast) => events.push(toast) },
-      dialog: { select: async () => state.choice },
     },
   });
 
   const [keys, palette] = layers;
   const find = (layer, id) => layer.commands.find((command) => command.id === id);
-  return { layers, events, state, original, keys, palette, find };
+  return { layers, events, state, original, keys, palette, find, cleanup };
 }
 
 test('binds the sticky commands to the configured agent keys', () => {
@@ -90,10 +84,22 @@ test('switches the agent and restores the model in each direction', () => {
   assert.deepEqual(state.selection, original);
 });
 
-test('is inactive while disabled or off the home and session screens', () => {
-  const disabled = setup({ enabled: false });
-  assert.equal(disabled.find(disabled.keys, 'sticky-model.agent-cycle').enabled(), false);
+test('registers nothing but its description while disabled', () => {
+  const disabled = setup({ options: { enabled: false } });
+  assert.deepEqual(disabled.layers, []);
+  const registry = globalThis[Symbol.for('opencode-config.plugins')];
+  assert.equal([...registry.values()].at(-1).title, 'Sticky model');
+  disabled.cleanup();
+  assert.equal(registry.size, 0);
+});
 
+test('is on when the option is not set', () => {
+  const unset = setup();
+  assert.equal(unset.layers.length, 2);
+  unset.cleanup();
+});
+
+test('is inactive off the home and session screens', () => {
   const elsewhere = setup({ route: 'settings' });
   const command = elsewhere.find(elsewhere.keys, 'sticky-model.agent-cycle');
   assert.equal(command.enabled(), false);
@@ -101,21 +107,12 @@ test('is inactive while disabled or off the home and session screens', () => {
   assert.deepEqual(elsewhere.events, []);
 });
 
-test('the settings menu saves the choice', async () => {
-  const { palette, state, events, find } = setup();
-  const settings = find(palette, 'sticky-model.settings');
-  assert.deepEqual(settings.slash, { name: 'sticky' });
-
-  state.choice = false;
-  await settings.run();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(state.settings.enabled, false);
-  assert.match(events.at(-1).message, /off/);
-
-  state.choice = undefined;
-  await settings.run();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(state.settings.enabled, false);
+test('has no settings command', () => {
+  const { palette } = setup();
+  assert.deepEqual(
+    palette.commands.map((command) => command.id),
+    ['sticky-model.agent-cycle.palette'],
+  );
 });
 
 test('toBinding maps display names back to key names', () => {

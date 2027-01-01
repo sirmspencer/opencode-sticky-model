@@ -36,7 +36,15 @@ The plugin is active on the home and session screens only.
 
 ### Turning it on and off
 
-`/sticky`, or **Sticky model settings** in the command palette, turns the plugin on or off. The choice persists across restarts. While off, each agent restores its own model.
+The plugin is on by default. To turn it off, set the `enabled` option in its `cli.json` entry:
+
+```json
+{
+  "plugins": [{ "package": "github:sirmspencer/opencode-sticky-model", "options": { "enabled": false } }]
+}
+```
+
+OpenCode applies the change without a restart. While off, each agent restores its own model. With [opencode-config](https://github.com/sirmspencer/opencode-config) installed, the option is also available under **Plugins** in `/config`.
 
 ### Switching agents
 

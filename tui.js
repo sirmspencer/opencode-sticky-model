@@ -16,10 +16,31 @@ const DIRECTIONS = [
   { id: 'sticky-model.agent-cycle-reverse', command: 'agent.cycle.reverse' },
 ];
 
+// Describes the cli.json options to opencode-config, which shows them as a form. Nothing else reads it.
+const REGISTRY = Symbol.for('opencode-config.plugins');
+const DESCRIPTOR = {
+  version: 1,
+  title: 'Sticky model',
+  options: [
+    {
+      key: ['enabled'],
+      type: 'boolean',
+      label: 'Keep model when switching agents',
+      description: 'While off, each agent uses its own model',
+      default: true,
+    },
+  ],
+};
+
 export default Plugin.define({
   id: 'opencode-sticky-model',
   setup(context) {
-    const [settings, updateSettings] = context.storage.store('settings', { initial: { enabled: true } });
+    const registry = (globalThis[REGISTRY] ??= new Map());
+    registry.set(import.meta.url, DESCRIPTOR);
+    const cleanup = () => registry.delete(import.meta.url);
+    // OpenCode restarts the plugin when its options change, so this holds for the whole setup. While off nothing is
+    // registered, and the agent keys reach OpenCode's own commands.
+    if (context.options?.enabled === false) return cleanup;
 
     const onScreen = () => {
       const type = context.ui.router.current().type;
@@ -50,7 +71,6 @@ export default Plugin.define({
       if (message) context.ui.toast.show({ message, variant: 'error' });
     };
 
-    // While disabled the layer is off, so the agent keys reach OpenCode's own commands.
     context.keymap.layer(() => ({
       mode: 'base',
       priority: 10,
@@ -59,26 +79,10 @@ export default Plugin.define({
         title: TITLE,
         group: 'Agent',
         bind: toBinding(context.keymap.shortcuts(direction.command)),
-        enabled: () => settings.enabled && onScreen(),
+        enabled: onScreen,
         run: () => run(direction.command),
       })),
     }));
-
-    async function menu() {
-      const value = await context.ui.dialog.select({
-        title: 'Sticky model',
-        current: settings.enabled,
-        options: [
-          { title: 'On', value: true, description: 'Switching agents keeps the current model and variant' },
-          { title: 'Off', value: false, description: "Switching agents uses each agent's own model" },
-        ],
-      });
-      if (value === undefined) return;
-      await updateSettings((draft) => {
-        draft.enabled = value;
-      });
-      context.ui.toast.show({ message: `Sticky model ${value ? 'on' : 'off'}`, variant: 'info' });
-    }
 
     // The palette lists reachable commands in modal mode and closes before running one.
     context.keymap.layer(() => ({
@@ -90,19 +94,11 @@ export default Plugin.define({
           group: 'Agent',
           bind: false,
           palette: true,
-          enabled: () => settings.enabled && onScreen(),
+          enabled: onScreen,
           run: () => run('agent.cycle'),
-        },
-        {
-          id: 'sticky-model.settings',
-          title: 'Sticky model settings',
-          group: 'Agent',
-          bind: false,
-          palette: true,
-          slash: { name: 'sticky' },
-          run: () => void menu(),
         },
       ],
     }));
+    return cleanup;
   },
 });
